@@ -89,6 +89,7 @@ public class KeycloakUserAdminService {
      */
     @Async
     public CompletableFuture<List<UserRepresentation>> listAllUsers() {
+        checkAdminRights();
         return CompletableFuture.supplyAsync(() -> realmResource().users().list());
     }
 
@@ -96,8 +97,6 @@ public class KeycloakUserAdminService {
      * Ajoute un utilisateur Keycloak (avec mot de passe), de façon synchrone.
      */
     public String createUser(String username, String email, String password, boolean enabled) {
-        // checkAdminRights(); // Suppression de la vérification des droits utilisateur connecté
-
         if (username == null || username.trim().isEmpty()) {
             throw new IllegalArgumentException("Le nom d'utilisateur ne peut pas être vide");
         }
@@ -107,6 +106,8 @@ public class KeycloakUserAdminService {
         if (password == null || password.trim().isEmpty()) {
             throw new IllegalArgumentException("Le mot de passe ne peut pas être vide");
         }
+
+        checkAdminRights();
 
         try {
             UserRepresentation user = new UserRepresentation();
@@ -142,6 +143,7 @@ public class KeycloakUserAdminService {
      * synchrone.
      */
     public void updateUser(String userId, String username, String email, boolean enabled) {
+        checkAdminRights();
         try {
             UserRepresentation user = realmResource().users().get(userId).toRepresentation();
             user.setUsername(username);
@@ -163,6 +165,8 @@ public class KeycloakUserAdminService {
             throw new IllegalArgumentException("Le nouveau mot de passe ne peut pas être vide");
         }
 
+        checkAdminRights();
+
         try {
             CredentialRepresentation cred = new CredentialRepresentation();
             cred.setTemporary(false);
@@ -180,8 +184,7 @@ public class KeycloakUserAdminService {
      * Supprime un utilisateur Keycloak, de façon synchrone.
      */
     public void deleteUser(String userId) {
-        // checkAdminRights(); // Suppression de la vérification des droits utilisateur connecté
-
+        checkAdminRights();
         try {
             realmResource().users().get(userId).remove();
             logger.info("Utilisateur supprimé avec succès: {}", userId);

@@ -1,8 +1,6 @@
 package app.project_fin_d_etude.views.admin;
 
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
-
 import org.keycloak.representations.idm.UserRepresentation;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -22,16 +20,16 @@ import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.theme.lumo.LumoUtility;
-import com.vaadin.flow.server.auth.AnonymousAllowed;
 
+import app.project_fin_d_etude.config.AppRoles;
 import app.project_fin_d_etude.layout.AdminLayout;
 import app.project_fin_d_etude.service.KeycloakUserAdminService;
 import app.project_fin_d_etude.utils.VaadinUtils;
-import org.springframework.security.access.annotation.Secured;
+import jakarta.annotation.security.RolesAllowed;
 
 @Route(value = "admin/keycloak-users", layout = AdminLayout.class)
 @PageTitle("Gestion des utilisateurs Keycloak - Administration")
-@AnonymousAllowed
+@RolesAllowed(AppRoles.ADMIN)
 public class AdminKeycloakUsersView extends VerticalLayout {
 
     private final KeycloakUserAdminService keycloakUserAdminService;
@@ -111,7 +109,6 @@ public class AdminKeycloakUsersView extends VerticalLayout {
         grid.addColumn(UserRepresentation::getUsername).setHeader("Nom d'utilisateur").setAutoWidth(true);
         grid.addColumn(UserRepresentation::getEmail).setHeader("Email").setAutoWidth(true);
         grid.addColumn(user -> user.isEnabled() ? "Actif" : "Inactif").setHeader("Statut").setAutoWidth(true);
-        grid.addColumn(user -> "-").setHeader("Rôle").setAutoWidth(true);
         grid.addComponentColumn(this::createActionsColumn).setHeader("Actions");
     }
 

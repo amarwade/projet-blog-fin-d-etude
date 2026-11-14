@@ -22,13 +22,12 @@ import app.project_fin_d_etude.layout.AdminLayout;
 import app.project_fin_d_etude.model.Post;
 import app.project_fin_d_etude.presenter.PostPresenter;
 import app.project_fin_d_etude.utils.VaadinUtils;
-import org.springframework.security.access.annotation.Secured;
-import com.vaadin.flow.server.auth.AnonymousAllowed;
+import app.project_fin_d_etude.config.AppRoles;
+import jakarta.annotation.security.RolesAllowed;
 
 @Route(value = "admin/articles", layout = AdminLayout.class)
-
 @PageTitle("Gestion des articles - Administration")
-@AnonymousAllowed
+@RolesAllowed(AppRoles.ADMIN)
 public class AdminPostsView extends VerticalLayout implements PostPresenter.PostView {
 
     private final PostPresenter postPresenter;

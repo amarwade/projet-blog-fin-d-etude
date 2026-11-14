@@ -56,6 +56,7 @@ public class PostDetailView extends VerticalLayout implements HasUrlParameter<Lo
     public PostDetailView(PostService postService, CommentaireService commentaireService) {
         this.postService = postService;
         this.commentaireService = commentaireService;
+        addClassName("post-detail-view");
         add(createMainSection());
     }
 
@@ -126,7 +127,8 @@ public class PostDetailView extends VerticalLayout implements HasUrlParameter<Lo
 
             // Formulaire de commentaire centré sous l'article
             HorizontalLayout formLayout = new HorizontalLayout();
-            formLayout.setWidth("55%");
+            formLayout.setWidthFull();
+            formLayout.setMaxWidth("720px");
             formLayout.setHeight("40px");
             formLayout.getStyle().set("margin", "0 auto 2em auto");
             formLayout.setAlignItems(Alignment.END);
@@ -195,7 +197,8 @@ public class PostDetailView extends VerticalLayout implements HasUrlParameter<Lo
         add(titreCommentaires);
 
         Div scrollableContainer = new Div();
-        scrollableContainer.setWidth("55%");
+        scrollableContainer.setWidthFull();
+        scrollableContainer.setMaxWidth("720px");
         scrollableContainer.getStyle()
                 .set("margin", "0 auto")
                 .set("max-height", "400px")

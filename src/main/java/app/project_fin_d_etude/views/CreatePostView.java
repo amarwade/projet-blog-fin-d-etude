@@ -6,7 +6,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
-import com.vaadin.flow.server.auth.AnonymousAllowed;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
@@ -25,14 +24,14 @@ import app.project_fin_d_etude.model.Post;
 import app.project_fin_d_etude.presenter.PostPresenter;
 import app.project_fin_d_etude.utils.VaadinUtils;
 import app.project_fin_d_etude.utils.ValidationUtils;
-import jakarta.annotation.security.RolesAllowed;
+import jakarta.annotation.security.PermitAll;
 
 /**
  * Vue permettant à l'utilisateur connecté de créer un nouvel article.
  */
 @Route(value = "user/create-post", layout = MainLayout.class)
 @PageTitle("Créer un post")
-@AnonymousAllowed
+@PermitAll
 public class CreatePostView extends VerticalLayout implements PostPresenter.PostView {
 
     private final PostPresenter postPresenter;
@@ -96,7 +95,8 @@ public class CreatePostView extends VerticalLayout implements PostPresenter.Post
             }
         }
         VerticalLayout section = new VerticalLayout();
-        section.setWidth("50%");
+        section.setWidthFull();
+        section.setMaxWidth("760px");
         section.addClassNames(LumoUtility.Padding.MEDIUM, LumoUtility.BorderRadius.MEDIUM);
         section.setAlignItems(Alignment.CENTER);
         section.add(
@@ -113,6 +113,7 @@ public class CreatePostView extends VerticalLayout implements PostPresenter.Post
         titleField = new TextField("Titre");
         titleField.setPlaceholder("Titre de l'article");
         titleField.setWidthFull();
+        titleField.setMaxLength(200);
 
         contentArea = new TextArea("Contenu");
         contentArea.setPlaceholder("Contenu de l'article");
@@ -123,7 +124,8 @@ public class CreatePostView extends VerticalLayout implements PostPresenter.Post
         publishButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
 
         VerticalLayout formLayout = new VerticalLayout(titleField, contentArea, publishButton);
-        formLayout.setWidth("50%");
+        formLayout.setWidthFull();
+        formLayout.setMaxWidth("760px");
         return formLayout;
     }
 

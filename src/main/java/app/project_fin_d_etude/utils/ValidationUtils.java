@@ -26,7 +26,7 @@ public final class ValidationUtils {
             Pattern.UNICODE_CHARACTER_CLASS
     );
     private static final Pattern TITLE_PATTERN = Pattern.compile(
-            "^[a-zA-ZÀ-ÿ0-9\\s'-]{3,300}$",
+            "^[a-zA-ZÀ-ÿ0-9\\s'-]{3,200}$",
             Pattern.UNICODE_CHARACTER_CLASS
     );
     private static final Pattern PHONE_PATTERN = Pattern.compile(
@@ -41,7 +41,7 @@ public final class ValidationUtils {
     public static final String ERROR_FIELD_REQUIRED = "Ce champ est obligatoire";
     public static final String ERROR_EMAIL_INVALID = "Veuillez entrer une adresse email valide";
     public static final String ERROR_NAME_INVALID = "Le nom doit contenir entre 2 et 50 caractères (lettres, espaces, tirets, apostrophes)";
-    public static final String ERROR_TITLE_INVALID = "Le titre doit contenir entre 3 et 300 caractères";
+    public static final String ERROR_TITLE_INVALID = "Le titre doit contenir entre 3 et 200 caractères";
     public static final String ERROR_CONTENT_TOO_SHORT = "Le contenu doit contenir au moins 10 caractères";
     public static final String ERROR_CONTENT_TOO_LONG = "Le contenu ne peut pas dépasser 5000 caractères";
     public static final String ERROR_SUBJECT_INVALID = "Le sujet doit contenir entre 3 et 100 caractères";

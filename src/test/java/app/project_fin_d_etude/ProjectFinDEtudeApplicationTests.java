@@ -1,16 +1,43 @@
 package app.project_fin_d_etude;
 
-import org.junit.jupiter.api.Disabled;
-import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.mock;
 
-@SpringBootTest(properties = "spring.autoconfigure.exclude=com.vaadin.flow.spring.SpringBootAutoConfiguration,org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration")
-@Disabled("Tests désactivés pour permettre la compilation du projet")
+import java.util.stream.StreamSupport;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.DefaultApplicationArguments;
+
+import app.project_fin_d_etude.config.DevDataInitializer;
+import app.project_fin_d_etude.repository.PostRepository;
+
 class ProjectFinDEtudeApplicationTests {
 
+    private final PostRepository postRepository = mock(PostRepository.class);
+
     @Test
-    void contextLoads() {
-        // Test simple pour vérifier que le contexte Spring se charge correctement
+    void createsDemoPostsWhenDatabaseIsEmpty() {
+        when(postRepository.count()).thenReturn(0L);
+
+        new DevDataInitializer(postRepository).run(new DefaultApplicationArguments());
+
+        verify(postRepository).saveAll(argThat(posts -> {
+            long count = StreamSupport.stream(posts.spliterator(), false).count();
+            return count == 2;
+        }));
     }
 
+    @Test
+    void doesNotChangeExistingPosts() {
+        when(postRepository.count()).thenReturn(1L);
+
+        new DevDataInitializer(postRepository).run(new DefaultApplicationArguments());
+
+        verify(postRepository).count();
+        verifyNoMoreInteractions(postRepository);
+    }
 }

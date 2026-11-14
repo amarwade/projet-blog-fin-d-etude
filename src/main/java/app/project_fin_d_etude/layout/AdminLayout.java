@@ -30,6 +30,7 @@ public class AdminLayout extends AppLayout {
 
     // Constructeur : initialise la structure du layout admin
     public AdminLayout() {
+        addClassName("admin-layout");
         setPrimarySection(Section.DRAWER); // Définit la section principale comme le menu latéral
         Div header = createHeader(); // Crée l'en-tête
         Div spacer = new Div(); // Espaceur pour l'esthétique
@@ -57,12 +58,6 @@ public class AdminLayout extends AppLayout {
     // Crée un élément de navigation latérale (SideNavItem)
     private SideNavItem createNavItem(String label, Icon icon, String route) {
         icon.getStyle().set("margin-right", "10px"); // Espace entre l'icône et le texte
-        Span text = new Span(label);
-        HorizontalLayout layout = new HorizontalLayout(icon, text);
-        layout.setPadding(false);
-        layout.setSpacing(true);
-        layout.setAlignItems(HorizontalLayout.Alignment.CENTER);
-        // Retourne un SideNavItem avec le label, la route et l'icône
         return new SideNavItem(label, route, icon);
     }
 
@@ -76,7 +71,7 @@ public class AdminLayout extends AppLayout {
         nav.addItem(createNavItem("Articles", VaadinIcon.NEWSPAPER.create(), "/articles"));
         nav.addItem(createNavItem("A propos", VaadinIcon.INFO_CIRCLE.create(), "/about"));
         nav.addItem(createNavItem("Contact", VaadinIcon.PHONE.create(), "/contact"));
-        nav.addItem(createNavItem("Profil", VaadinIcon.USER.create(), "/user/profile"));
+        nav.addItem(createNavItem("Profil", VaadinIcon.USER.create(), "/profile"));
         nav.addItem(createNavItem("Tableau de bord", VaadinIcon.DASHBOARD.create(), "/admin/dashboard"));
         nav.addItem(createNavItem("Gestion des articles", VaadinIcon.EDIT.create(), "/admin/articles"));
         nav.addItem(createNavItem("Gestion des utilisateurs", VaadinIcon.USERS.create(), "/admin/keycloak-users"));

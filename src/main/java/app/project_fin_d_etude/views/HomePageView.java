@@ -1,8 +1,6 @@
 // ========== HomePageView.java ==========
 package app.project_fin_d_etude.views;
 
-import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executor;
 
@@ -20,17 +18,16 @@ import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.FlexLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.server.auth.AnonymousAllowed;
 import com.vaadin.flow.theme.lumo.LumoUtility;
-import com.vaadin.flow.server.VaadinSession;
 
 import app.project_fin_d_etude.components.BlogPostCard;
 import app.project_fin_d_etude.layout.MainLayout;
 import app.project_fin_d_etude.model.Post;
 import app.project_fin_d_etude.presenter.PostPresenter;
-import app.project_fin_d_etude.utils.AsyncDataLoader;
 import app.project_fin_d_etude.utils.VaadinUtils;
 
 @Route(value = "", layout = MainLayout.class)
@@ -40,24 +37,19 @@ public class HomePageView extends VerticalLayout implements PostPresenter.PostVi
 
     private static final Logger logger = LoggerFactory.getLogger(HomePageView.class);
     private static final int MAX_ARTICLES = 6;
-    private static final String DATE_FORMAT = "dd MMMM yyyy";
     private static final String MAIN_DESCRIPTION = "L'objectif du site est de fournir un espace clair et structuré pour le partage de connaissances, opinions ou d'actualités tout en assurant la modération et la fiabilité des échanges.";
 
-    private final DateTimeFormatter dateFormatter;
     private FlexLayout recentPostsGrid;
     private VerticalLayout postsContainer;
     private final PostPresenter postPresenter;
-    private final AsyncDataLoader asyncDataLoader;
     @Autowired
     private Executor taskExecutor;
 
     @Autowired
-    public HomePageView(final PostPresenter postPresenter, final AsyncDataLoader asyncDataLoader) {
+    public HomePageView(final PostPresenter postPresenter) {
         logger.info("Initialisation de HomePageView");
         this.postPresenter = postPresenter;
-        this.asyncDataLoader = asyncDataLoader;
         this.postPresenter.setView(this);
-        this.dateFormatter = DateTimeFormatter.ofPattern(DATE_FORMAT);
 
         configureLayout();
         add(createMainSection());
@@ -82,47 +74,45 @@ public class HomePageView extends VerticalLayout implements PostPresenter.PostVi
         super.onAttach(attachEvent);
         logger.info("onAttach appelé, initialAttach: {}", attachEvent.isInitialAttach());
         if (attachEvent.isInitialAttach()) {
-            logger.info("Début du chargement des posts");
-            // Affichage immédiat d'un message de chargement
-            Paragraph loadingMessage = new Paragraph("Chargement des articles en cours...");
-            loadingMessage.addClassNames(LumoUtility.TextColor.SECONDARY, LumoUtility.TextAlignment.CENTER, LumoUtility.FontSize.LARGE);
-            postsContainer.add(loadingMessage);
-            // Test avec des données fictives d'abord
-            logger.info("Test avec des données fictives");
-            List<Post> testPosts = createTestPosts();
-            getUI().ifPresent(ui -> ui.access(() -> {
-                postsContainer.removeAll();
-                postsContainer.add(recentPostsGrid);
-                afficherArticlesRecents(testPosts);
-            }));
-            // Chargement réel en asynchrone
-            taskExecutor.execute(() -> {
-                try {
-                    List<Post> posts = postPresenter.getAllPostsSync();
-                    logger.info("Chargement asynchrone réussi: {} posts", posts != null ? posts.size() : 0);
-                    getUI().ifPresent(ui -> ui.access(() -> {
-                        postsContainer.removeAll();
-                        postsContainer.add(recentPostsGrid);
-                        afficherArticlesRecents(posts);
-                    }));
-                } catch (Exception e) {
-                    logger.error("Erreur lors du chargement asynchrone: {}", e.getMessage(), e);
-                    getUI().ifPresent(ui -> ui.access(() -> {
-                        postsContainer.removeAll();
-                        Paragraph errorMsg = new Paragraph("Erreur lors du chargement des articles depuis la base de données. Affichage des données de test.");
-                        errorMsg.getStyle().set("color", "orange").set("font-weight", "bold").set("font-size", "1.2em");
-                        postsContainer.add(errorMsg);
-                        postsContainer.add(recentPostsGrid);
-                        afficherArticlesRecents(testPosts);
-                        Button retryButton = new Button("Réessayer", event -> {
-                            postsContainer.removeAll();
-                            onAttach(attachEvent);
-                        });
-                        postsContainer.add(retryButton);
-                    }));
-                }
-            });
+            loadPosts();
         }
+    }
+
+    private void loadPosts() {
+        UI ui = getUI().orElse(null);
+        if (ui == null) {
+            logger.error("Impossible de charger les articles : contexte UI introuvable");
+            return;
+        }
+
+        postsContainer.removeAll();
+        Paragraph loadingMessage = new Paragraph("Chargement des articles en cours...");
+        loadingMessage.addClassNames(
+                LumoUtility.TextColor.SECONDARY,
+                LumoUtility.TextAlignment.CENTER,
+                LumoUtility.FontSize.LARGE
+        );
+        postsContainer.add(loadingMessage);
+
+        taskExecutor.execute(() -> {
+            try {
+                List<Post> posts = postPresenter.getAllPostsSync();
+                ui.access(() -> {
+                    postsContainer.removeAll();
+                    postsContainer.add(recentPostsGrid);
+                    afficherArticlesRecents(posts);
+                });
+            } catch (Exception e) {
+                logger.error("Erreur lors du chargement des articles", e);
+                ui.access(() -> {
+                    postsContainer.removeAll();
+                    Paragraph errorMessage = new Paragraph("Impossible de charger les articles. Réessaie.");
+                    errorMessage.addClassNames(LumoUtility.TextColor.ERROR, LumoUtility.TextAlignment.CENTER);
+                    Button retryButton = new Button("Réessayer", event -> loadPosts());
+                    postsContainer.add(errorMessage, retryButton);
+                });
+            }
+        });
     }
 
     private void setupRecentPostsGrid() {
@@ -240,28 +230,4 @@ public class HomePageView extends VerticalLayout implements PostPresenter.PostVi
         return new BlogPostCard(post);
     }
 
-    private List<Post> createTestPosts() {
-        List<Post> testPosts = new ArrayList<>();
-
-        Post testPost1 = new Post();
-        testPost1.setId(1L);
-        testPost1.setTitre("Article de test 1");
-        testPost1.setContenu("Ceci est le contenu du premier article de test. Il contient du texte pour tester l'affichage des articles sur la page d'accueil.");
-        testPost1.setAuteurNom("Admin Test");
-        testPost1.setAuteurEmail("admin@test.com");
-        testPost1.setDatePublication(java.time.LocalDateTime.now().minusDays(1));
-
-        Post testPost2 = new Post();
-        testPost2.setId(2L);
-        testPost2.setTitre("Article de test 2");
-        testPost2.setContenu("Ceci est le contenu du deuxième article de test. Il permet de vérifier que plusieurs articles s'affichent correctement.");
-        testPost2.setAuteurNom("Utilisateur Test");
-        testPost2.setAuteurEmail("user@test.com");
-        testPost2.setDatePublication(java.time.LocalDateTime.now().minusHours(6));
-
-        testPosts.add(testPost1);
-        testPosts.add(testPost2);
-
-        return testPosts;
-    }
 }

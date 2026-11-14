@@ -7,12 +7,10 @@ import java.util.concurrent.Executor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.access.annotation.Secured;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
-import com.vaadin.flow.server.auth.AnonymousAllowed;
 
 import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.ComponentEventListener;
@@ -35,13 +33,14 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.shared.Registration;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 
+import jakarta.annotation.security.PermitAll;
 import app.project_fin_d_etude.components.BlogPostCard;
 import app.project_fin_d_etude.layout.MainLayout;
 import app.project_fin_d_etude.model.Post;
 import app.project_fin_d_etude.presenter.UserProfilePresenter;
 import app.project_fin_d_etude.service.PostService;
-import app.project_fin_d_etude.utils.AsyncDataLoader;
 import app.project_fin_d_etude.utils.VaadinUtils;
+import app.project_fin_d_etude.utils.ValidationUtils;
 
 /**
  * Vue de profil utilisateur complète : affiche les informations Keycloak, les
@@ -49,7 +48,7 @@ import app.project_fin_d_etude.utils.VaadinUtils;
  */
 @Route(value = "profile", layout = MainLayout.class)
 @PageTitle("Mon Profil - Blog d'entreprise")
-@AnonymousAllowed
+@PermitAll
 public class ProfileView extends VerticalLayout implements UserProfilePresenter.UserProfileView {
 
     private static final Logger logger = LoggerFactory.getLogger(ProfileView.class);
@@ -58,23 +57,12 @@ public class ProfileView extends VerticalLayout implements UserProfilePresenter.
     private static final String ERROR_LOADING = "Erreur lors du chargement de vos articles.";
 
     private final PostService postService;
-    private final AsyncDataLoader asyncDataLoader;
     private final UserProfilePresenter userProfilePresenter;
-    private final FlexLayout postsLayout;
 
-    private VerticalLayout content;
     private VerticalLayout postsContainer;
-    private VerticalLayout profileEditContainer;
-    private VerticalLayout passwordChangeContainer;
 
     // Champs pour les informations personnelles
-    private TextField firstNameField;
-    private TextField lastNameField;
     private EmailField emailField;
-    private TextField departmentField;
-    private TextField positionField;
-    private TextField phoneExtensionField;
-    private TextField officeLocationField;
     private Button updateProfileButton;
 
     // Champs pour le changement de mot de passe
@@ -87,13 +75,10 @@ public class ProfileView extends VerticalLayout implements UserProfilePresenter.
     private Executor taskExecutor;
 
     @Autowired
-    public ProfileView(PostService postService, AsyncDataLoader asyncDataLoader, UserProfilePresenter userProfilePresenter) {
+    public ProfileView(PostService postService, UserProfilePresenter userProfilePresenter) {
         this.postService = postService;
-        this.asyncDataLoader = asyncDataLoader;
         this.userProfilePresenter = userProfilePresenter;
         this.userProfilePresenter.setView(this);
-        this.postsLayout = new FlexLayout();
-
         setSizeFull();
         setAlignItems(Alignment.CENTER);
         setJustifyContentMode(JustifyContentMode.START);
@@ -256,6 +241,11 @@ public class ProfileView extends VerticalLayout implements UserProfilePresenter.
         emailField = new EmailField("Email");
         emailField.setRequired(true);
         emailField.setPlaceholder("votre.email@entreprise.com");
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof OidcUser oidcUser
+                && oidcUser.getEmail() != null) {
+            emailField.setValue(oidcUser.getEmail());
+        }
 
         updateProfileButton = new Button("Mettre à jour le profil");
         updateProfileButton.addClickListener(e -> updateProfile());
@@ -266,9 +256,6 @@ public class ProfileView extends VerticalLayout implements UserProfilePresenter.
 
         section.add(form);
         content.add(section);
-
-        // Charger les informations actuelles
-        userProfilePresenter.chargerProfil();
 
         return content;
     }
@@ -323,14 +310,22 @@ public class ProfileView extends VerticalLayout implements UserProfilePresenter.
     }
 
     private void updateProfile() {
-        // Seul l'email est modifiable désormais
         String email = emailField.getValue();
-        // On passe des valeurs vides pour prénom et nom (non utilisés)
+        if (email == null || email.trim().isEmpty()) {
+            emailField.setInvalid(true);
+            emailField.setErrorMessage(ValidationUtils.ERROR_FIELD_REQUIRED);
+            return;
+        }
+        if (!ValidationUtils.isValidEmail(email)) {
+            emailField.setInvalid(true);
+            emailField.setErrorMessage(ValidationUtils.ERROR_EMAIL_INVALID);
+            return;
+        }
+        emailField.setInvalid(false);
+
         boolean success = userProfilePresenter.mettreAJourProfilSynchrone("", "", email);
         if (success) {
-            afficherMessage("Profil mis à jour avec succès");
-            viderFormulaire();
-            rafraichirProfil();
+            emailField.setValue(email);
         } else {
             afficherErreur("Impossible de mettre à jour le profil");
         }
@@ -340,7 +335,23 @@ public class ProfileView extends VerticalLayout implements UserProfilePresenter.
         String currentPassword = currentPasswordField.getValue();
         String newPassword = newPasswordField.getValue();
         String confirmPassword = confirmPasswordField.getValue();
-        // Appel synchrone
+        if (currentPassword == null || currentPassword.trim().isEmpty()) {
+            afficherErreur("Le mot de passe actuel est obligatoire");
+            return;
+        }
+        if (newPassword == null || newPassword.trim().isEmpty()) {
+            afficherErreur("Le nouveau mot de passe est obligatoire");
+            return;
+        }
+        if (confirmPassword == null || confirmPassword.trim().isEmpty()) {
+            afficherErreur("La confirmation du mot de passe est obligatoire");
+            return;
+        }
+        if (!newPassword.equals(confirmPassword)) {
+            afficherErreur("Les mots de passe ne correspondent pas");
+            return;
+        }
+
         boolean success = userProfilePresenter.changerMotDePasseSynchrone(currentPassword, newPassword, confirmPassword);
         if (success) {
             afficherMessage("Mot de passe changé avec succès");
@@ -429,9 +440,9 @@ public class ProfileView extends VerticalLayout implements UserProfilePresenter.
     @Override
     public void afficherProfil(Map<String, String> profile) {
         // Remplir les champs avec les informations du profil
-        firstNameField.setValue(profile.getOrDefault("firstName", ""));
-        lastNameField.setValue(profile.getOrDefault("lastName", ""));
-        emailField.setValue(profile.getOrDefault("email", ""));
+        if (emailField != null) {
+            emailField.setValue(profile.getOrDefault("email", ""));
+        }
     }
 
     @Override
@@ -447,12 +458,6 @@ public class ProfileView extends VerticalLayout implements UserProfilePresenter.
     @Override
     public void viderFormulaire() {
         // Vider les champs du formulaire de modification du profil
-        if (firstNameField != null) {
-            firstNameField.clear();
-        }
-        if (lastNameField != null) {
-            lastNameField.clear();
-        }
         if (emailField != null) {
             emailField.clear();
         }
@@ -470,7 +475,11 @@ public class ProfileView extends VerticalLayout implements UserProfilePresenter.
 
     @Override
     public void rafraichirProfil() {
-        userProfilePresenter.chargerProfil();
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (emailField != null && authentication != null && authentication.getPrincipal() instanceof OidcUser oidcUser
+                && oidcUser.getEmail() != null) {
+            emailField.setValue(oidcUser.getEmail());
+        }
     }
 
     @Override

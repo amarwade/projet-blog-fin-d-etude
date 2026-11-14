@@ -159,11 +159,11 @@ public class UserProfileService {
      *
      * @return Map contenant les informations du profil
      */
-    public Map<String, String> getCurrentUserProfile() {
+    public Map<String, String> getCurrentUserProfile(Authentication authentication) {
         Map<String, String> profile = new HashMap<>();
 
         try {
-            String currentUserEmail = app.project_fin_d_etude.utils.SecurityUtils.getCurrentUserEmail();
+            String currentUserEmail = app.project_fin_d_etude.utils.SecurityUtils.getCurrentUserEmail(authentication);
             if (currentUserEmail == null) {
                 return profile;
             }
@@ -174,7 +174,7 @@ public class UserProfileService {
                 profile.put("email", user.getEmail());
                 profile.put("firstName", user.getFirstName());
                 profile.put("lastName", user.getLastName());
-                profile.put("fullName", app.project_fin_d_etude.utils.SecurityUtils.getCurrentUserFullName());
+                profile.put("fullName", app.project_fin_d_etude.utils.SecurityUtils.getCurrentUserFullName(authentication));
 
                 // Attributs personnalisés
                 Map<String, java.util.List<String>> attributes = user.getAttributes();

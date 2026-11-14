@@ -21,14 +21,15 @@ import app.project_fin_d_etude.layout.AdminLayout;
 import app.project_fin_d_etude.model.Commentaire;
 import app.project_fin_d_etude.presenter.CommentairePresenter;
 import app.project_fin_d_etude.utils.VaadinUtils;
-import org.springframework.security.access.annotation.Secured;
+import app.project_fin_d_etude.config.AppRoles;
+import jakarta.annotation.security.RolesAllowed;
 
 /**
  * Vue d'administration des commentaires : affichage automatique et gestion.
  */
 @Route(value = "admin/commentaires", layout = AdminLayout.class)
 @PageTitle("Gestion des commentaires - Administration")
-@AnonymousAllowed
+@RolesAllowed(AppRoles.ADMIN)
 public class AdminCommentairesView extends VerticalLayout implements CommentairePresenter.CommentaireView {
 
     private final CommentairePresenter commentairePresenter;
@@ -142,13 +143,13 @@ public class AdminCommentairesView extends VerticalLayout implements Commentaire
             Span badge = new Span(String.valueOf(inapproprie));
             if (inapproprie) {
                 badge.getStyle().set("background", "#e6f4ea")
-                        .set("color", "#1b5e20")
+                        .set("color", "#b71c1c")
                         .set("padding", "4px 12px")
                         .set("border-radius", "12px")
                         .set("font-weight", "bold");
             } else {
-                badge.getStyle().set("background", "#ffebee")
-                        .set("color", "#b71c1c")
+                badge.getStyle().set("background", "#e6f4ea")
+                        .set("color", "#1b5e20")
                         .set("padding", "4px 12px")
                         .set("border-radius", "12px")
                         .set("font-weight", "bold");

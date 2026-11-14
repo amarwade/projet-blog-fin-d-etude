@@ -7,6 +7,8 @@ import java.util.function.Consumer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.config.ConfigurableBeanFactory;
+import org.springframework.context.annotation.Scope;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
@@ -21,6 +23,7 @@ import lombok.Setter;
  * des informations personnelles et du mot de passe.
  */
 @Component
+@Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
 public class UserProfilePresenter {
 
     private static final Logger logger = LoggerFactory.getLogger(UserProfilePresenter.class);
@@ -59,9 +62,10 @@ public class UserProfilePresenter {
             return;
         }
         UserProfileView currentView = this.view;
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 
         handleAsyncOperation(
-                CompletableFuture.supplyAsync(userProfileService::getCurrentUserProfile),
+                CompletableFuture.supplyAsync(() -> userProfileService.getCurrentUserProfile(authentication)),
                 "Erreur lors du chargement du profil",
                 profile -> {
                     if (profile.isEmpty()) {
@@ -227,8 +231,14 @@ public class UserProfilePresenter {
             String errorMessage,
             Consumer<T> onSuccess
     ) {
+        UI ui = UI.getCurrent();
+        if (ui == null) {
+            logger.error("Impossible de terminer l'opération : contexte UI Vaadin introuvable");
+            return;
+        }
+
         future.whenComplete((result, ex) -> {
-            UI.getCurrent().access(() -> {
+            ui.access(() -> {
                 if (ex != null) {
                     logger.error("{}: {}", errorMessage, ex.getMessage(), ex);
                     if (view != null) {

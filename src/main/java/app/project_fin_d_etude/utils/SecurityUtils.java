@@ -168,6 +168,13 @@ public final class SecurityUtils {
      */
     public static String getCurrentUserFullName() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return getCurrentUserFullName(auth);
+    }
+
+    /**
+     * Retourne le nom complet à partir d'une authentification explicite.
+     */
+    public static String getCurrentUserFullName(Authentication auth) {
         if (isValidAuthentication(auth) && auth.getPrincipal() instanceof OidcUser) {
             OidcUser oidcUser = (OidcUser) auth.getPrincipal();
             String fullName = oidcUser.getFullName();

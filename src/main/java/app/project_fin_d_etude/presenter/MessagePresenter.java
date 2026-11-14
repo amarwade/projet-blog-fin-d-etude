@@ -2,6 +2,8 @@ package app.project_fin_d_etude.presenter;
 
 import java.util.List;
 
+import org.springframework.beans.factory.config.ConfigurableBeanFactory;
+import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
 import com.vaadin.flow.component.UI;
@@ -11,6 +13,7 @@ import app.project_fin_d_etude.service.MessageService;
 import lombok.Setter;
 
 @Component
+@Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
 public class MessagePresenter {
 
     @Setter

@@ -437,7 +437,7 @@ vaadin-side-nav-item:hover {
 }
 
 /* Bouton Répondre */
-button[theme~="primary"] {
+.post-detail-view button[theme~="primary"] {
     background: #1877f2;
     color: white;
     border-radius: 8px;
@@ -621,9 +621,9 @@ button[theme~="primary"] {
 }
 
 /* Table admin */
-table,
-.vaadin-grid,
-.v-table {
+.admin-layout table,
+.admin-layout vaadin-grid,
+.admin-layout .v-table {
     background: #fff;
     border-radius: 12px;
     box-shadow: 0 2px 16px rgba(30, 41, 59, 0.07);
@@ -631,22 +631,21 @@ table,
     font-family: 'Lato', 'Open Sans', Arial, sans-serif;
 }
 
-th {
+.admin-layout th {
     background: #f1f5f9;
     font-weight: bold;
     font-size: 1.1em;
     color: #2563eb;
 }
 
-tr:hover {
+.admin-layout tr:hover {
     background: #e0f2fe;
     transition: background 0.2s;
 }
 
 /* Boutons */
-.logout-btn,
-.v-button,
-.vaadin-button {
+.admin-layout .logout-btn,
+.admin-layout vaadin-button {
     background: #2563eb !important;
     color: #fff !important;
     border-radius: 8px !important;
@@ -656,17 +655,16 @@ tr:hover {
     border: none !important;
 }
 
-.logout-btn:hover,
-.v-button:hover,
-.vaadin-button:hover {
+.admin-layout .logout-btn:hover,
+.admin-layout vaadin-button:hover {
     background: #1e293b !important;
     color: #38bdf8 !important;
 }
 
 /* Titres */
-h1,
-.main-title,
-.admin-section-title {
+.admin-layout h1,
+.admin-layout .main-title,
+.admin-layout .admin-section-title {
     font-family: 'Lato', 'Open Sans', Arial, sans-serif;
     font-size: 2.5em;
     font-weight: 800;
@@ -746,6 +744,19 @@ h1,
 }
 
 @media (max-width: 800px) {
+    .header-main {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .post-detail-body {
+        width: 90%;
+    }
+
+    .admin-layout {
+        border-radius: 0;
+    }
+
     .level-1 {
         margin-left: 0px !important;
     }

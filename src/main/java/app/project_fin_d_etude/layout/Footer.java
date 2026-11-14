@@ -1,5 +1,7 @@
 package app.project_fin_d_etude.layout;
 
+import java.time.Year;
+
 import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -25,6 +27,8 @@ public class Footer extends VerticalLayout {
         // Liens de navigation
         HorizontalLayout footerLinks = new HorizontalLayout();
         footerLinks.addClassNames(LumoUtility.Gap.MEDIUM);
+        footerLinks.setWidthFull();
+        footerLinks.getStyle().set("flex-wrap", "wrap");
         footerLinks.add(
                 createFooterLink("Accueil", Routes.HOME),
                 createFooterLink("Articles", Routes.ARTICLES),
@@ -39,18 +43,9 @@ public class Footer extends VerticalLayout {
                 LumoUtility.FontSize.SMALL,
                 LumoUtility.Margin.Top.SMALL
         );
-        legalInfo.setText("© 2024 Le Blog. Tous droits réservés.");
+        legalInfo.setText("© " + Year.now().getValue() + " Le Blog.");
 
-        // Liens légaux
-        HorizontalLayout legalLinks = new HorizontalLayout();
-        legalLinks.addClassNames(LumoUtility.Gap.SMALL, LumoUtility.Margin.Top.SMALL);
-        legalLinks.add(
-                createFooterLink("Mentions légales", "/mentions-legales"),
-                createFooterLink("Politique de confidentialité", "/confidentialite"),
-                createFooterLink("Conditions d'utilisation", "/conditions")
-        );
-
-        add(footerLinks, legalInfo, legalLinks);
+        add(footerLinks, legalInfo);
     }
 
     private Anchor createFooterLink(String text, String href) {

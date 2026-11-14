@@ -63,29 +63,15 @@ public class ContactView extends VerticalLayout implements MessagePresenter.Mess
         // Deuxième séparateur (en-dessous du titre)
         mainContent.add(VaadinUtils.createSeparator("70%"));
 
-        mainContent.add(createPersonalInfo());
+        mainContent.add(createIncitationMessage());
         mainContent.add(createContactForm());
         return mainContent;
     }
 
-    private VerticalLayout createPersonalInfo() {
-        VerticalLayout personalInfo = new VerticalLayout();
-        personalInfo.setWidth("50%");
-        personalInfo.addClassNames(
-                LumoUtility.Background.CONTRAST_5,
-                LumoUtility.Padding.LARGE,
-                LumoUtility.BorderRadius.LARGE,
-                LumoUtility.BoxShadow.MEDIUM,
-                LumoUtility.Margin.Bottom.LARGE
-        );
-        personalInfo.setSpacing(true);
-        personalInfo.setAlignItems(FlexComponent.Alignment.CENTER);
-
-        return personalInfo;
-    }
-
     private VerticalLayout createContactForm() {
         VerticalLayout formLayout = VaadinUtils.createFormSection();
+        formLayout.setWidthFull();
+        formLayout.setMaxWidth("640px");
 
         initializeFormFields();
         formLayout.add(nameField, emailField, subjectField, messageArea);

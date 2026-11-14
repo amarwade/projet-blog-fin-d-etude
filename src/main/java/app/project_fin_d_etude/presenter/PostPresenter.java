@@ -7,6 +7,9 @@ import java.util.function.Consumer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.config.ConfigurableBeanFactory;
+import org.springframework.context.annotation.Scope;
+import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Component;
 
 import com.vaadin.flow.component.UI;
@@ -20,6 +23,7 @@ import lombok.Setter;
  * Présentateur pour la gestion des articles (posts) avec le pattern MVP.
  */
 @Component
+@Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
 public class PostPresenter {
 
     private static final Logger logger = LoggerFactory.getLogger(PostPresenter.class);
@@ -83,6 +87,10 @@ public class PostPresenter {
             logger.error("[DIAG] Exception dans PostPresenter.searchAllPosts : {}", e.getMessage(), e);
             throw new RuntimeException("Une erreur est survenue lors de la recherche des articles.");
         }
+    }
+
+    public Page<Post> searchPosts(String keyword, int page, int size) {
+        return postService.searchPosts(keyword, page, size);
     }
 
     /**

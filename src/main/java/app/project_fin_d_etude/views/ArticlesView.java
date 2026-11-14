@@ -1,14 +1,15 @@
 package app.project_fin_d_etude.views;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executor;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 
 import com.vaadin.flow.component.AttachEvent;
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.Paragraph;
@@ -27,7 +28,6 @@ import app.project_fin_d_etude.components.BlogPostCard;
 import app.project_fin_d_etude.layout.MainLayout;
 import app.project_fin_d_etude.model.Post;
 import app.project_fin_d_etude.presenter.PostPresenter;
-import app.project_fin_d_etude.utils.AsyncDataLoader;
 import app.project_fin_d_etude.utils.VaadinUtils;
 
 /**
@@ -43,12 +43,18 @@ public class ArticlesView extends VerticalLayout implements PostPresenter.PostVi
     private static final String NO_ARTICLES = "Aucun article trouvé.";
     private static final String LOADING_ARTICLES = "Chargement des articles...";
     private static final String SEARCH_PLACEHOLDER = "Titre de l'article";
+    private static final int PAGE_SIZE = 9;
 
     private final PostPresenter postPresenter;
     private final FlexLayout gridContainer = new FlexLayout();
-    private final AsyncDataLoader asyncDataLoader;
-    private String currentKeyword = null;
+    private String currentKeyword = "";
+    private int currentPage = 0;
     private VerticalLayout loader;
+    private Button previousPageButton;
+    private Button nextPageButton;
+    private Paragraph pageIndicator;
+    private HorizontalLayout paginationControls;
+    private long loadRequestId;
     @Autowired
     private Executor taskExecutor;
 
@@ -57,9 +63,8 @@ public class ArticlesView extends VerticalLayout implements PostPresenter.PostVi
      * automatiquement à l'initialisation.
      */
     @Autowired
-    public ArticlesView(PostPresenter postPresenter, AsyncDataLoader asyncDataLoader) {
+    public ArticlesView(PostPresenter postPresenter) {
         this.postPresenter = postPresenter;
-        this.asyncDataLoader = asyncDataLoader;
         this.postPresenter.setView(this);
         configureLayout();
 
@@ -90,75 +95,15 @@ public class ArticlesView extends VerticalLayout implements PostPresenter.PostVi
                 .set("justify-content", "center");
         gridContainer.getStyle().set("box-sizing", "border-box");
         add(gridContainer);
+        add(createPaginationControls());
     }
 
     @Override
     protected void onAttach(AttachEvent attachEvent) {
         super.onAttach(attachEvent);
-        logger.info("onAttach appelé, initialAttach: {}", attachEvent.isInitialAttach());
         if (attachEvent.isInitialAttach()) {
-            logger.info("Début du chargement des articles");
-            Paragraph loadingMessage = new Paragraph(LOADING_ARTICLES);
-            loadingMessage.addClassNames(LumoUtility.TextColor.SECONDARY, LumoUtility.TextAlignment.CENTER, LumoUtility.FontSize.LARGE);
-            gridContainer.add(loadingMessage);
-            // Affichage de données fictives d'abord
-            logger.info("Test avec des données fictives");
-            List<Post> testPosts = createTestPosts();
-            getUI().ifPresent(ui -> ui.access(() -> {
-                gridContainer.removeAll();
-                gridContainer.getElement().getChildren().forEach(child -> child.removeFromParent());
-                afficherPosts(testPosts);
-            }));
-            // Chargement réel en asynchrone
-            taskExecutor.execute(() -> {
-                try {
-                    List<Post> posts = postPresenter.getAllPostsSync();
-                    logger.info("Chargement asynchrone réussi: {} posts", posts != null ? posts.size() : 0);
-                    getUI().ifPresent(ui -> ui.access(() -> {
-                        gridContainer.removeAll();
-                        gridContainer.getElement().getChildren().forEach(child -> child.removeFromParent());
-                        afficherPosts(posts);
-                    }));
-                } catch (Exception e) {
-                    logger.error("Erreur lors du chargement asynchrone: {}", e.getMessage(), e);
-                    getUI().ifPresent(ui -> ui.access(() -> {
-                        gridContainer.removeAll();
-                        gridContainer.getElement().getChildren().forEach(child -> child.removeFromParent());
-                        Paragraph errorMsg = new Paragraph("Erreur lors du chargement des articles depuis la base de données. Affichage des données de test.");
-                        errorMsg.getStyle().set("color", "orange").set("font-weight", "bold").set("font-size", "1.2em");
-                        gridContainer.add(errorMsg);
-                        afficherPosts(testPosts);
-                        Button retryButton = new Button("Réessayer", event -> {
-                            gridContainer.removeAll();
-                            gridContainer.getElement().getChildren().forEach(child -> child.removeFromParent());
-                            onAttach(attachEvent);
-                        });
-                        gridContainer.add(retryButton);
-                    }));
-                }
-            });
+            loadPage(0, currentKeyword);
         }
-    }
-
-    private List<Post> createTestPosts() {
-        List<Post> testPosts = new ArrayList<>();
-        Post testPost1 = new Post();
-        testPost1.setId(1L);
-        testPost1.setTitre("Article de test 1");
-        testPost1.setContenu("Ceci est le contenu du premier article de test. Il contient du texte pour tester l'affichage des articles.");
-        testPost1.setAuteurNom("Admin Test");
-        testPost1.setAuteurEmail("admin@test.com");
-        testPost1.setDatePublication(java.time.LocalDateTime.now().minusDays(1));
-        Post testPost2 = new Post();
-        testPost2.setId(2L);
-        testPost2.setTitre("Article de test 2");
-        testPost2.setContenu("Ceci est le contenu du deuxième article de test. Il permet de vérifier que plusieurs articles s'affichent correctement.");
-        testPost2.setAuteurNom("Utilisateur Test");
-        testPost2.setAuteurEmail("user@test.com");
-        testPost2.setDatePublication(java.time.LocalDateTime.now().minusHours(6));
-        testPosts.add(testPost1);
-        testPosts.add(testPost2);
-        return testPosts;
     }
 
     private VerticalLayout createMainSection() {
@@ -206,20 +151,104 @@ public class ArticlesView extends VerticalLayout implements PostPresenter.PostVi
         searchField.setClearButtonVisible(true);
 
         Button searchButton = new Button("RECHERCHER", e -> {
-            String keyword = searchField.getValue();
-            taskExecutor.execute(() -> {
-                List<Post> result = postPresenter.searchAllPosts(keyword);
-                getUI().ifPresent(ui -> ui.access(() -> {
-                    afficherPosts(result);
-                }));
-            });
+            loadPage(0, searchField.getValue().trim());
         });
         searchButton.getStyle().set("background", "#6c63ff").set("color", "white");
         searchButton.getStyle().set("margin-left", "10px");
 
         HorizontalLayout searchBar = new HorizontalLayout(searchField, searchButton);
         searchBar.setAlignItems(Alignment.CENTER);
+        searchBar.setWidthFull();
+        searchBar.setJustifyContentMode(FlexComponent.JustifyContentMode.CENTER);
+        searchField.setWidthFull();
+        searchField.setMaxWidth("350px");
         return searchBar;
+    }
+
+    private HorizontalLayout createPaginationControls() {
+        previousPageButton = new Button("Précédent", event -> loadPage(currentPage - 1, currentKeyword));
+        nextPageButton = new Button("Suivant", event -> loadPage(currentPage + 1, currentKeyword));
+        previousPageButton.setEnabled(false);
+        nextPageButton.setEnabled(false);
+        pageIndicator = new Paragraph(" ");
+
+        paginationControls = new HorizontalLayout(previousPageButton, pageIndicator, nextPageButton);
+        paginationControls.setAlignItems(Alignment.CENTER);
+        paginationControls.setJustifyContentMode(FlexComponent.JustifyContentMode.CENTER);
+        paginationControls.setWidthFull();
+        paginationControls.setVisible(false);
+        return paginationControls;
+    }
+
+    private void loadPage(int page, String keyword) {
+        if (page < 0) {
+            return;
+        }
+        UI ui = getUI().orElse(null);
+        if (ui == null) {
+            logger.error("Impossible de charger les articles : contexte UI introuvable");
+            return;
+        }
+
+        currentKeyword = keyword == null ? "" : keyword;
+        String requestedKeyword = currentKeyword;
+        long requestId = ++loadRequestId;
+        showLoader();
+        paginationControls.setVisible(false);
+
+        taskExecutor.execute(() -> {
+            try {
+                Page<Post> result = postPresenter.searchPosts(requestedKeyword, page, PAGE_SIZE);
+                ui.access(() -> {
+                    if (requestId != loadRequestId) {
+                        return;
+                    }
+                    hideLoader();
+                    currentPage = result.getNumber();
+                    renderPosts(result.getContent());
+                    previousPageButton.setEnabled(result.hasPrevious());
+                    nextPageButton.setEnabled(result.hasNext());
+                    pageIndicator.setText(result.getTotalPages() == 0
+                            ? "0 article"
+                            : "Page " + (currentPage + 1) + " sur " + result.getTotalPages());
+                    paginationControls.setVisible(true);
+                });
+            } catch (Exception e) {
+                logger.error("Erreur lors du chargement des articles", e);
+                ui.access(() -> {
+                    if (requestId != loadRequestId) {
+                        return;
+                    }
+                    hideLoader();
+                    renderError("Impossible de charger les articles.");
+                    Button retryButton = new Button("Réessayer", event -> loadPage(page, requestedKeyword));
+                    gridContainer.add(retryButton);
+                });
+            }
+        });
+    }
+
+    private void renderPosts(List<Post> posts) {
+        gridContainer.removeAll();
+        if (posts == null || posts.isEmpty()) {
+            Paragraph emptyMessage = new Paragraph(NO_ARTICLES);
+            emptyMessage.addClassNames(
+                    LumoUtility.TextColor.SECONDARY,
+                    LumoUtility.TextAlignment.CENTER,
+                    LumoUtility.FontSize.LARGE,
+                    LumoUtility.Margin.Top.XLARGE
+            );
+            gridContainer.add(emptyMessage);
+            return;
+        }
+        posts.forEach(post -> gridContainer.add(new BlogPostCard(post)));
+    }
+
+    private void renderError(String message) {
+        gridContainer.removeAll();
+        Paragraph errorMessage = new Paragraph(message);
+        errorMessage.addClassNames(LumoUtility.TextColor.ERROR, LumoUtility.TextAlignment.CENTER);
+        gridContainer.add(errorMessage);
     }
 
     /**
@@ -229,27 +258,7 @@ public class ArticlesView extends VerticalLayout implements PostPresenter.PostVi
     @Override
     public void afficherPosts(List<Post> posts) {
         getUI().ifPresent(ui -> ui.access(() -> {
-            // Suppression explicite de tous les overlays/loaders enfants
-            gridContainer.getElement().getChildren()
-                    .filter(child -> child.getClassList().contains("loading-overlay"))
-                    .forEach(child -> child.removeFromParent());
-            gridContainer.setVisible(true);
-            gridContainer.removeAll();
-            if (posts == null || posts.isEmpty()) {
-                Paragraph emptyMsg = new Paragraph(NO_ARTICLES);
-                emptyMsg.addClassNames(
-                        LumoUtility.TextColor.SECONDARY,
-                        LumoUtility.TextAlignment.CENTER,
-                        LumoUtility.FontSize.LARGE,
-                        LumoUtility.Margin.Top.XLARGE
-                );
-                gridContainer.add(emptyMsg);
-            } else {
-                posts.forEach(post -> {
-                    BlogPostCard card = new BlogPostCard(post);
-                    gridContainer.add(card);
-                });
-            }
+            renderPosts(posts);
         }));
     }
 
@@ -278,13 +287,8 @@ public class ArticlesView extends VerticalLayout implements PostPresenter.PostVi
 
     @Override
     public void afficherErreur(final String erreur) {
-        System.out.println("[DIAG] afficherErreur appelé avec : " + erreur);
         getUI().ifPresent(ui -> ui.access(() -> {
-            gridContainer.removeAll();
-            gridContainer.getElement().getChildren().forEach(child -> child.removeFromParent());
-            Paragraph errorMsg = new Paragraph("Erreur : " + erreur);
-            errorMsg.getStyle().set("color", "red").set("font-weight", "bold").set("font-size", "1.2em");
-            gridContainer.add(errorMsg);
+            renderError("Erreur : " + erreur);
         }));
     }
 

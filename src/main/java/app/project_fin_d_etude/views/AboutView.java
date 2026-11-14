@@ -17,7 +17,7 @@ import app.project_fin_d_etude.utils.VaadinUtils;
  * Cette vue est accessible via la route "/about".
  */
 @Route(value = "about", layout = MainLayout.class)
-@PageTitle("About")
+@PageTitle("À propos")
 @AnonymousAllowed
 public class AboutView extends VerticalLayout {
 
@@ -79,7 +79,7 @@ public class AboutView extends VerticalLayout {
         VerticalLayout techSection = createSection("Technologies utilisées",
                 "• Java Spring Boot<br>"
                 + "• Vaadin Framework<br>"
-                + "• PostgreSQL<br>"
+                + "• MySQL<br>"
                 + "• Keycloak<br>"
                 + "• HTML/CSS/JavaScript");
         mainContainer.add(techSection);
