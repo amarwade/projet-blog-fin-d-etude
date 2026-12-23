@@ -4,6 +4,19 @@ Application web de blog réalisée comme projet de fin d'études en Java. Elle p
 
 L'interface est construite avec Vaadin Flow. Spring Boot fournit les services applicatifs, la persistance JPA et l'intégration de sécurité avec Keycloak.
 
+## Aperçu
+
+![Accueil après connexion via Keycloak](docs/captures/accueil.webp)
+<p align="center"><sub>Accueil après connexion via Keycloak</sub></p>
+
+<table>
+<tr>
+<td width="33%" valign="top"><a href="docs/captures/article.webp"><img src="docs/captures/article.webp" alt="Article et commentaires imbriqués" width="100%"></a><br><sub>Article et commentaires imbriqués</sub></td>
+<td width="33%" valign="top"><a href="docs/captures/admin-utilisateurs.webp"><img src="docs/captures/admin-utilisateurs.webp" alt="Gestion des comptes via l'API d'administration Keycloak" width="100%"></a><br><sub>Gestion des comptes via l'API d'administration Keycloak</sub></td>
+<td width="33%" valign="top"><a href="docs/captures/admin-tableau-de-bord.webp"><img src="docs/captures/admin-tableau-de-bord.webp" alt="Tableau de bord, réservé au rôle ADMIN" width="100%"></a><br><sub>Tableau de bord, réservé au rôle ADMIN</sub></td>
+</tr>
+</table>
+
 ## Sommaire
 
 - [Fonctionnalités](#fonctionnalités)
