@@ -2,6 +2,8 @@ package app.project_fin_d_etude.presenter;
 
 import java.util.List;
 
+import org.springframework.beans.factory.config.ConfigurableBeanFactory;
+import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
 import com.vaadin.flow.component.UI;
@@ -11,6 +13,7 @@ import app.project_fin_d_etude.service.MessageService;
 import lombok.Setter;
 
 @Component
+@Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
 public class MessagePresenter {
 
     @Setter
@@ -42,16 +45,16 @@ public class MessagePresenter {
         }
         final MessageView currentView = this.view;
         final UI ui = UI.getCurrent();
-        messageService.save(message)
-                .whenComplete((savedMessage, ex) -> {
-                    ui.access(() -> {
-                        if (ex != null) {
-                            currentView.afficherErreur("Erreur lors de l'envoi du message : " + ex.getMessage());
-                        } else {
-                            currentView.afficherMessage("Message envoyé avec succès !");
-                        }
-                    });
-                });
+        try {
+            messageService.save(message);
+            ui.access(() -> {
+                currentView.afficherMessage("Message envoyé avec succès !");
+            });
+        } catch (Exception ex) {
+            ui.access(() -> {
+                currentView.afficherErreur("Erreur lors de l'envoi du message : " + ex.getMessage());
+            });
+        }
     }
 
     /**
@@ -84,16 +87,16 @@ public class MessagePresenter {
         }
         final MessageView currentView = this.view;
         final UI ui = UI.getCurrent();
-        messageService.markAsRead(messageId)
-                .whenComplete((unused, ex) -> {
-                    ui.access(() -> {
-                        if (ex != null) {
-                            currentView.afficherErreur("Erreur lors du marquage du message : " + ex.getMessage());
-                        } else {
-                            currentView.afficherMessage("Message marqué comme lu");
-                        }
-                    });
-                });
+        try {
+            messageService.markAsRead(messageId);
+            ui.access(() -> {
+                currentView.afficherMessage("Message marqué comme lu");
+            });
+        } catch (Exception ex) {
+            ui.access(() -> {
+                currentView.afficherErreur("Erreur lors du marquage du message : " + ex.getMessage());
+            });
+        }
     }
 
     /**
@@ -105,15 +108,15 @@ public class MessagePresenter {
         }
         final MessageView currentView = this.view;
         final UI ui = UI.getCurrent();
-        messageService.delete(messageId)
-                .whenComplete((unused, ex) -> {
-                    ui.access(() -> {
-                        if (ex != null) {
-                            currentView.afficherErreur("Erreur lors de la suppression du message : " + ex.getMessage());
-                        } else {
-                            currentView.afficherMessage("Message supprimé avec succès");
-                        }
-                    });
-                });
+        try {
+            messageService.delete(messageId);
+            ui.access(() -> {
+                currentView.afficherMessage("Message supprimé avec succès");
+            });
+        } catch (Exception ex) {
+            ui.access(() -> {
+                currentView.afficherErreur("Erreur lors de la suppression du message : " + ex.getMessage());
+            });
+        }
     }
 }

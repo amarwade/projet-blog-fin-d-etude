@@ -29,7 +29,6 @@
     <properties>
         <java.version>17</java.version>
         <vaadin.version>24.7.6</vaadin.version>
-        <skipTests>true</skipTests>
     </properties>
     <dependencies>
         <dependency>
@@ -118,9 +117,9 @@
             <version>3.1.3</version>
         </dependency>
         <dependency>
-        <groupId>com.vaadin</groupId>
-        <artifactId>vaadin</artifactId>
-        <!-- Remplace vaadin-core par vaadin pour inclure les fonctionnalités Pro -->
+            <groupId>com.vaadin</groupId>
+            <artifactId>vaadin</artifactId>
+            <!-- Remplace vaadin-core par vaadin pour inclure les fonctionnalités Pro -->
         </dependency>
 
         <dependency>

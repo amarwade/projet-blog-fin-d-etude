@@ -1,5 +1,7 @@
 package app.project_fin_d_etude.views;
 
+import java.util.List;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -20,17 +22,16 @@ import com.vaadin.flow.theme.lumo.LumoUtility;
 import app.project_fin_d_etude.layout.MainLayout;
 import app.project_fin_d_etude.model.Post;
 import app.project_fin_d_etude.presenter.PostPresenter;
-import app.project_fin_d_etude.utils.SecurityUtils;
 import app.project_fin_d_etude.utils.VaadinUtils;
 import app.project_fin_d_etude.utils.ValidationUtils;
-
-import java.util.List;
+import jakarta.annotation.security.PermitAll;
 
 /**
  * Vue permettant à l'utilisateur connecté de créer un nouvel article.
  */
 @Route(value = "user/create-post", layout = MainLayout.class)
 @PageTitle("Créer un post")
+@PermitAll
 public class CreatePostView extends VerticalLayout implements PostPresenter.PostView {
 
     private final PostPresenter postPresenter;
@@ -94,7 +95,8 @@ public class CreatePostView extends VerticalLayout implements PostPresenter.Post
             }
         }
         VerticalLayout section = new VerticalLayout();
-        section.setWidth("50%");
+        section.setWidthFull();
+        section.setMaxWidth("760px");
         section.addClassNames(LumoUtility.Padding.MEDIUM, LumoUtility.BorderRadius.MEDIUM);
         section.setAlignItems(Alignment.CENTER);
         section.add(
@@ -111,6 +113,7 @@ public class CreatePostView extends VerticalLayout implements PostPresenter.Post
         titleField = new TextField("Titre");
         titleField.setPlaceholder("Titre de l'article");
         titleField.setWidthFull();
+        titleField.setMaxLength(200);
 
         contentArea = new TextArea("Contenu");
         contentArea.setPlaceholder("Contenu de l'article");
@@ -121,7 +124,8 @@ public class CreatePostView extends VerticalLayout implements PostPresenter.Post
         publishButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
 
         VerticalLayout formLayout = new VerticalLayout(titleField, contentArea, publishButton);
-        formLayout.setWidth("50%");
+        formLayout.setWidthFull();
+        formLayout.setMaxWidth("760px");
         return formLayout;
     }
 
@@ -213,9 +217,13 @@ public class CreatePostView extends VerticalLayout implements PostPresenter.Post
      */
     @Override
     public void redirigerVersDetail(Long postId) {
-        getUI().ifPresent(ui -> ui.access(() -> {
-            ui.navigate("user/article/" + postId);
-        }));
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        boolean isAuthenticated = authentication != null && authentication.isAuthenticated() && authentication.getPrincipal() instanceof OidcUser;
+        if (isAuthenticated) {
+            getUI().ifPresent(ui -> ui.access(() -> {
+                ui.navigate("user/article/" + postId);
+            }));
+        }
     }
 
     // Méthodes non utilisées de l'interface PostView
