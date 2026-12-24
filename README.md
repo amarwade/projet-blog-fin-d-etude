@@ -1,6 +1,6 @@
 # Blog communautaire
 
-Application web de blog réalisée comme projet de fin d'études en Java. Elle permet de consulter et gérer des articles et commentaires, de contacter l'équipe du blog et d'administrer les contenus et les utilisateurs.
+Application web de blog réalisée en Java comme projet de fin de DUT (2025). Elle permet de consulter et gérer des articles et commentaires, de contacter l'équipe du blog et d'administrer les contenus et les utilisateurs.
 
 L'interface est construite avec Vaadin Flow. Spring Boot fournit les services applicatifs, la persistance JPA et l'intégration de sécurité avec Keycloak.
 
